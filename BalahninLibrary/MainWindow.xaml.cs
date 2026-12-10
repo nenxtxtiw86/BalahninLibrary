@@ -1,64 +1,96 @@
 ﻿using System;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Navigation;
 
 namespace BalahninLibrary
 {
     public partial class MainWindow : Window
     {
-        // Флаг, чтобы не проверять роль каждый раз при переходе
         private bool _isDirector = false;
 
         public MainWindow()
         {
             InitializeComponent();
 
-            // Сначала — вход
-            var login = new LoginWindow();
-            if (login.ShowDialog() != true)
-            {
-                Application.Current.Shutdown();
-                return;
-            }
-
-            // Проверяем, кто вошёл
-            if (Manager.CurrentEmployee != null)
-            {
-                var emp = Manager.CurrentEmployee;
-                TbCurrentUser.Text = $"Вы вошли как: {emp.Surname} {emp.FirstName} - {emp.Position}";
-
-                // Настройка прав доступа: только директор видит кнопку Фонды
-                _isDirector = emp.Position == "Директор" || emp.Position == "Администратор";
-
-                if (!_isDirector)
-                {
-                    BtnFunds.Visibility = Visibility.Collapsed;
-                }
-            }
-
-            // Подписываемся на смену страниц
+            // 1. Подписываемся на навигацию ДО первого Navigate
             MainFrame.Navigated += MainFrame_Navigated;
 
-            // Стартовая страница
-            MainFrame.Navigate(new LibraryItemPage());
+            // 2. Устанавливаем MainFrame для Manager ДО первого Navigate
             Manager.MainFrame = MainFrame;
+
+            // 3. Стартовая страница — логин
+            MainFrame.Navigate(new LoginPage());
         }
 
         private void MainFrame_Navigated(object sender, NavigationEventArgs e)
         {
-            // 1. Кнопку "Архив" скрываем только на странице архива
-            BtnArchive.Visibility = (e.Content is ArchivePage) ? Visibility.Collapsed : Visibility.Visible;
+            bool onLogin = e.Content is LoginPage;
 
-            // 2. Кнопку "Фонды" скрываем на странице фондов, 
-            // и ВООБЩЕ не показываем, если это не директор!
-            if (e.Content is LibraryFundPage || !_isDirector)
+            // Информация о пользователе
+            if (onLogin)
             {
-                BtnFunds.Visibility = Visibility.Collapsed;
+                TbCurrentUser.Text = string.Empty;
             }
-            else
+            else if (Manager.CurrentEmployee != null)
             {
-                BtnFunds.Visibility = Visibility.Visible;
+                var emp = Manager.CurrentEmployee;
+                TbCurrentUser.Text = $"Вы вошли как: {emp.Surname} {emp.FirstName} - {emp.Position}";
+                _isDirector = emp.Position == "Директор" || emp.Position == "Администратор";
+            }
+
+            // Кнопки шапки
+            BtnArchive.Visibility = (onLogin || e.Content is ArchivePage)
+                ? Visibility.Collapsed
+                : Visibility.Visible;
+
+            BtnFunds.Visibility = (onLogin || !_isDirector || e.Content is LibraryFundPage)
+                ? Visibility.Collapsed
+                : Visibility.Visible;
+
+            BtnLogout.Visibility = onLogin ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        // === ВЫХОД ===
+        private void Logout_Click(object sender, RoutedEventArgs e)
+        {
+            var result = MessageBox.Show(
+                "Вы действительно хотите выйти из системы?",
+                "Подтверждение выхода",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+
+            if (result != MessageBoxResult.Yes)
+                return;
+
+            // 1. Сбросить пользователя
+            Manager.CurrentEmployee = null;
+            _isDirector = false;
+
+            // 2. Закрыть возможные модальные окна
+            CloseChildDialogs();
+
+            // 3. Очистить историю навигации
+            if (MainFrame.NavigationService != null)
+            {
+                while (MainFrame.NavigationService.CanGoBack)
+                    MainFrame.NavigationService.RemoveBackEntry();
+            }
+
+            // 4. Перейти на страницу логина
+            MainFrame.Navigate(new LoginPage());
+        }
+
+        private void CloseChildDialogs()
+        {
+            var windows = Application.Current.Windows;
+            for (int i = windows.Count - 1; i >= 0; i--)
+            {
+                var w = windows[i];
+                if (w != this)
+                {
+                    try { w.Close(); }
+                    catch { /* ignore */ }
+                }
             }
         }
 

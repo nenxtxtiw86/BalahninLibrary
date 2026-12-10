@@ -4,7 +4,7 @@
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       mc:Ignorable="d"
-      d:DesignWidth="1500"
+      d:DesignWidth="1800"
       d:DesignHeight="800"
       Title="LibraryItemPage"
       FontFamily="Calibri"
@@ -35,13 +35,26 @@
                     <TextBox x:Name="SearchTextBox" Width="250" Margin="0,0,15,0" TextChanged="SearchTextBox_TextChanged"/>
 
                     <ComboBox Name="StatusComboBox" Width="160" Margin="0,0,15,0" SelectionChanged="StatusComboBox_SelectionChanged">
-                        <ComboBoxItem>Все статусы</ComboBoxItem>
                         <ComboBoxItem>Активен</ComboBoxItem>
                         <ComboBoxItem>В архиве</ComboBoxItem>
                     </ComboBox>
 
                     <ComboBox Name="FundComboBox" Width="220" SelectionChanged="FundComboBox_SelectionChanged"/>
-                </StackPanel>
+                <ComboBox Name="TypeBox"  Width="160" Margin="15,0,0,0" SelectionChanged="TypeBox_SelectionChanged">
+                    <ComboBoxItem>Все типы</ComboBoxItem>
+                    <ComboBoxItem>Книга</ComboBoxItem>
+                    <ComboBoxItem>Журнал</ComboBoxItem>
+                    <ComboBoxItem>Газета</ComboBoxItem>
+                    <ComboBoxItem>Сборник</ComboBoxItem>
+                    <ComboBoxItem>Диссертация</ComboBoxItem>
+                    <ComboBoxItem>Реферат</ComboBoxItem>
+                </ComboBox>
+
+                <Button Content="Выделить все" Width="130" Style="{StaticResource AccentButton}"
+        Margin="15,0,15,0" Click="SelectAll_Click"/>
+                <Button Content="Снять все" Width="120" Style="{StaticResource AccentButton}"
+        Click="DeselectAll_Click"/>
+            </StackPanel>
 
                 <!-- Кнопки управления -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
@@ -53,13 +66,15 @@
 
         <!-- Список литературы -->
         <ListView Name="ListViewLibrary"
-                  Grid.Row="1"
-                  Margin="0,15,0,0"
-                  BorderThickness="0"
-                  Background="Transparent"
-                  HorizontalAlignment="Stretch"
-                  VerticalAlignment="Stretch"
-                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          Grid.Row="1"
+          Margin="0,15,0,0"
+          BorderThickness="0"
+          Background="Transparent"
+          HorizontalAlignment="Stretch"
+          VerticalAlignment="Stretch"
+          SelectionMode="Multiple"
+          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+          d:ItemsSource="{d:SampleData ItemCount=5}">
 
             <ListView.ItemContainerStyle>
                 <Style TargetType="ListViewItem">
@@ -73,35 +88,47 @@
                 <DataTemplate>
                     <Grid>
                         <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="40"/>
+                            <!-- Галочка -->
                             <ColumnDefinition Width="70"/>
+                            <!-- ID -->
                             <ColumnDefinition Width="*"/>
+                            <!-- Название/автор -->
+                            <ColumnDefinition Width="*"/>
+                            <!-- Тип/фонд/дата -->
                             <ColumnDefinition Width="120"/>
+                            <!-- Статус -->
                         </Grid.ColumnDefinitions>
 
+                        <!-- ГАЛОЧКА (привязана к ListViewItem.IsSelected) -->
+                        <CheckBox Grid.Column="0"
+                          IsChecked="{Binding IsSelected,
+                                      RelativeSource={RelativeSource AncestorType=ListViewItem},
+                                      Mode=TwoWay}"
+                          VerticalAlignment="Top"
+                          Margin="0,6,0,0"/>
+
                         <!-- ID -->
-                        <TextBlock Grid.Column="0"
-                                   Text="{Binding ItemID}"
-                                   FontWeight="Bold"
-                                   FontSize="28"
-                                   VerticalAlignment="Top"/>
+                        <TextBlock Grid.Column="1"
+                           Text="{Binding ItemID}"
+                           FontWeight="Bold"
+                           FontSize="28"
+                           VerticalAlignment="Top"/>
 
                         <!-- Основной контент -->
-                        <StackPanel Grid.Column="1" Orientation="Vertical">
-
-                            <!-- Название + Инв. номер -->
+                        <StackPanel Grid.Column="2" Orientation="Vertical">
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
                                 <TextBlock Text="{Binding Title}"
-                                           FontSize="20"
-                                           FontWeight="Bold"
-                                           Margin="0,0,15,0"/>
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   Margin="0,0,15,0"/>
                                 <TextBlock Text="{Binding InventoryNumber}"
-                                           FontFamily="Consolas"
-                                           FontSize="16"
-                                           FontWeight="Bold"
-                                           VerticalAlignment="Center"/>
+                                   FontFamily="Consolas"
+                                   FontSize="16"
+                                   FontWeight="Bold"
+                                   VerticalAlignment="Center"/>
                             </StackPanel>
 
-                            <!-- Автор (скрывается, если пусто) -->
                             <TextBlock Text="{Binding Author}" FontSize="16" Margin="0,0,0,12">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
@@ -116,8 +143,9 @@
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
+                        </StackPanel>
 
-                            <!-- Тип, Фонд, Дата -->
+                        <StackPanel Grid.Column="3" Orientation="Vertical">
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
                                 <TextBlock Text="Тип: " FontSize="16"/>
                                 <TextBlock Text="{Binding LiteratureType.TypeName}" FontSize="16" Margin="0,0,20,0"/>
@@ -129,7 +157,6 @@
                                 <TextBlock Text="{Binding AddedDate, StringFormat={}{0:dd.MM.yyyy}}" FontSize="16"/>
                             </StackPanel>
 
-                            <!-- Добавил и Библиотека -->
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="Добавил(а): " FontSize="16"/>
                                 <TextBlock Text="{Binding Employees.FIO}" FontSize="16" Margin="0,0,15,0"/>
@@ -138,13 +165,13 @@
                         </StackPanel>
 
                         <!-- Статус -->
-                        <TextBlock Grid.Column="2"
-                                   Text="{Binding Status}"
-                                   FontWeight="Bold"
-                                   FontSize="16"
-                                   VerticalAlignment="Top"
-                                   HorizontalAlignment="Right"
-                                   Margin="0,5,10,0">
+                        <TextBlock Grid.Column="4"
+                           Text="{Binding Status}"
+                           FontWeight="Bold"
+                           FontSize="16"
+                           VerticalAlignment="Top"
+                           HorizontalAlignment="Right"
+                           Margin="0,5,10,0">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Foreground" Value="{StaticResource Accent}"/>
@@ -156,7 +183,6 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-
                     </Grid>
                 </DataTemplate>
             </ListView.ItemTemplate>

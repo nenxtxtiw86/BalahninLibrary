@@ -4,7 +4,7 @@
   <edmx:Runtime>
     <!-- SSDL content -->
     <edmx:StorageModels>
-    <Schema Namespace="Хранилище LibraryBalahninModel" Provider="System.Data.SqlClient" ProviderManifestToken="2012" Alias="Self" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl">
+      <Schema Namespace="Хранилище LibraryBalahninModel" Provider="System.Data.SqlClient" ProviderManifestToken="2012" Alias="Self" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl">
         <EntityType Name="ArchiveLibraryItem">
           <Key>
             <PropertyRef Name="ArchiveID" />
@@ -95,7 +95,7 @@
           <Property Name="LiteratureTypeID" Type="int" Nullable="false" />
           <Property Name="ReplenishmentDate" Type="date" Nullable="false" />
           <Property Name="SourceName" Type="nvarchar" MaxLength="200" Nullable="false" />
-          <Property Name="Publisher" Type="nvarchar" MaxLength="200" Nullable="false" />
+          <Property Name="Publisher" Type="nvarchar" MaxLength="200" />
           <Property Name="PublicationDate" Type="date" Nullable="false" />
           <Property Name="CopiesCount" Type="int" Nullable="false" />
         </EntityType>
@@ -300,7 +300,8 @@
             <End Role="Replenishment" EntitySet="Replenishment" />
           </AssociationSet>
         </EntityContainer>
-      </Schema></edmx:StorageModels>
+      </Schema>
+    </edmx:StorageModels>
     <!-- CSDL content -->
     <edmx:ConceptualModels>
       <Schema Namespace="LibraryBalahninModel" Alias="Self" annotation:UseStrongSpatialTypes="false" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm">
@@ -385,10 +386,10 @@
           <Property Name="ReplenishmentID" Type="Int32" />
           <Property Name="Title" Type="String" MaxLength="300" FixedLength="false" Unicode="true" Nullable="false" />
           <Property Name="Author" Type="String" MaxLength="200" FixedLength="false" Unicode="true" />
-          <Property Name="InventoryNumber" Type="String" MaxLength="9" FixedLength="false" Unicode="true" />
           <Property Name="AddedDate" Type="DateTime" Nullable="false" Precision="0" />
           <Property Name="Status" Type="String" MaxLength="20" FixedLength="false" Unicode="true" Nullable="false" />
           <Property Name="AddedBy" Type="Int32" />
+          <Property Name="InventoryNumber" Type="String" MaxLength="9" FixedLength="false" Unicode="true" annotation:StoreGeneratedPattern="Computed" />
           <NavigationProperty Name="Employees" Relationship="Self.FK_LibraryItem_Employee" FromRole="LibraryItem" ToRole="Employees" />
           <NavigationProperty Name="LibraryFund" Relationship="Self.FK_LibraryItem_Fund" FromRole="LibraryItem" ToRole="LibraryFund" />
           <NavigationProperty Name="Replenishment" Relationship="Self.FK_LibraryItem_Repl" FromRole="LibraryItem" ToRole="Replenishment" />
@@ -414,7 +415,7 @@
           <Property Name="LiteratureTypeID" Type="Int32" Nullable="false" />
           <Property Name="ReplenishmentDate" Type="DateTime" Nullable="false" Precision="0" />
           <Property Name="SourceName" Type="String" MaxLength="200" FixedLength="false" Unicode="true" Nullable="false" />
-          <Property Name="Publisher" Type="String" MaxLength="200" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Publisher" Type="String" MaxLength="200" FixedLength="false" Unicode="true" />
           <Property Name="PublicationDate" Type="DateTime" Nullable="false" Precision="0" />
           <Property Name="CopiesCount" Type="Int32" Nullable="false" />
           <NavigationProperty Name="Employees" Relationship="Self.FK_Replenishment_Employee" FromRole="Replenishment" ToRole="Employees" />
@@ -700,10 +701,10 @@
                 <ScalarProperty Name="ReplenishmentID" ColumnName="ReplenishmentID" />
                 <ScalarProperty Name="Title" ColumnName="Title" />
                 <ScalarProperty Name="Author" ColumnName="Author" />
-                <ScalarProperty Name="InventoryNumber" ColumnName="InventoryNumber" />
                 <ScalarProperty Name="AddedDate" ColumnName="AddedDate" />
                 <ScalarProperty Name="Status" ColumnName="Status" />
                 <ScalarProperty Name="AddedBy" ColumnName="AddedBy" />
+                <ScalarProperty Name="InventoryNumber" ColumnName="InventoryNumber" />
               </MappingFragment>
             </EntityTypeMapping>
           </EntitySetMapping>

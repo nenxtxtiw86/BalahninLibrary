@@ -36,6 +36,7 @@ namespace BalahninLibrary
         public string Phone { get; set; }
         public string Password { get; set; }
         public string FIO => Surname + " " + FirstName + " " + Patronymic;
+
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<ArchiveLibraryItem> ArchiveLibraryItem { get; set; }
         public virtual Library Library { get; set; }

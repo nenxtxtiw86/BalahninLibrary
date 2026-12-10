@@ -29,6 +29,7 @@ namespace BalahninLibrary
             }
 
             LoadFundsFilter(); // Первичная загрузка фондов
+            TypeBox.SelectedIndex = 0;
             StatusComboBox.SelectedIndex = 0;
             LibraryUpdate();
         }
@@ -46,7 +47,6 @@ namespace BalahninLibrary
             {
                 LibraryComboBox.Items.Add(new ComboBoxItem { Content = lib.Name, Tag = lib.LibraryID });
             }
-
             LibraryComboBox.SelectedIndex = 0;
         }
 
@@ -125,10 +125,26 @@ namespace BalahninLibrary
             }
 
             // Фильтр по статусу
-            if (StatusComboBox.SelectedIndex == 1)
+
+            if (StatusComboBox.SelectedIndex == 0)
                 _current = _current.Where(p => p.Status == "Активен").ToList();
-            else if (StatusComboBox.SelectedIndex == 2)
+            else if (StatusComboBox.SelectedIndex == 1)
                 _current = _current.Where(p => p.Status == "В архиве").ToList();
+
+            if (TypeBox.SelectedIndex == 1)
+                _current = _current.Where(p => p.LiteratureType.TypeName == "Книга").ToList();
+            else if (TypeBox.SelectedIndex == 2)
+                _current = _current.Where(p => p.LiteratureType.TypeName == "Журнал").ToList();
+            else if (TypeBox.SelectedIndex == 3)
+                _current = _current.Where(p => p.LiteratureType.TypeName == "Газета").ToList();
+            else if (TypeBox.SelectedIndex == 4)
+                _current = _current.Where(p => p.LiteratureType.TypeName == "Сборник").ToList();
+            else if (TypeBox.SelectedIndex == 5)
+                _current = _current.Where(p => p.LiteratureType.TypeName == "Диссертация").ToList();
+            else if (TypeBox.SelectedIndex == 6)
+                _current = _current.Where(p => p.LiteratureType.TypeName == "Реферат").ToList();
+
+
 
             // Фильтр по фонду
             if (FundComboBox.SelectedIndex > 0)
@@ -161,72 +177,109 @@ namespace BalahninLibrary
         // ... Delete_Click оставляем без изменений ...
         private void Delete_Click(object sender, RoutedEventArgs e)
         {
-            if (ListViewLibrary.SelectedItem is LibraryItem selectedItem)
+            // 1. Собираем выделенные элементы
+            var selectedItems = ListViewLibrary.SelectedItems
+                .OfType<LibraryItem>()
+                .ToList();
+
+            if (selectedItems.Count == 0)
             {
-                if (selectedItem.Status == "В архиве")
+                MessageBox.Show("Отметьте галочками экземпляры, которые нужно списать.", "Внимание");
+                return;
+            }
+
+            // 2. Отфильтровываем уже архивные
+            var toArchive = selectedItems.Where(i => i.Status != "В архиве").ToList();
+            int alreadyArchived = selectedItems.Count - toArchive.Count;
+
+            if (toArchive.Count == 0)
+            {
+                MessageBox.Show("Все отмеченные экземпляры уже находятся в архиве.");
+                return;
+            }
+
+            // 3. Спрашиваем причину один раз на всю пачку
+            var reasonWindow = new ArchiveReasonWindow();
+            if (reasonWindow.ShowDialog() != true) return;
+            string reason = reasonWindow.SelectedReason;
+
+            // 4. Подтверждение
+            string confirmText = alreadyArchived > 0
+                ? $"Будет списано: {toArchive.Count}.\nУже в архиве (пропущены): {alreadyArchived}.\n\nПродолжить?"
+                : $"Будет списано: {toArchive.Count}.\n\nПродолжить?";
+
+            if (MessageBox.Show(confirmText, "Подтверждение", MessageBoxButton.YesNo, MessageBoxImage.Question)
+                != MessageBoxResult.Yes)
+                return;
+
+            // 5. Списываем
+            try
+            {
+                var context = LibraryBalahninEntities.GetContext();
+                int currentEmployeeId = Manager.CurrentEmployee?.EmployeeID ?? 0;
+
+                foreach (var item in toArchive)
                 {
-                    MessageBox.Show("Этот экземпляр уже находится в архиве.");
-                    return;
-                }
+                    var itemToArchive = context.LibraryItem.FirstOrDefault(i => i.ItemID == item.ItemID);
+                    if (itemToArchive == null) continue;
 
-                var reasonWindow = new ArchiveReasonWindow();
-                if (reasonWindow.ShowDialog() != true) return;
+                    itemToArchive.Status = "В архиве";
 
-                string reason = reasonWindow.SelectedReason;
-
-                try
-                {
-                    var context = LibraryBalahninEntities.GetContext();
-                    var itemToArchive = context.LibraryItem.FirstOrDefault(i => i.ItemID == selectedItem.ItemID);
-
-                    if (itemToArchive != null)
+                    var archiveItem = new ArchiveLibraryItem
                     {
-                        itemToArchive.Status = "В архиве";
+                        ItemID = itemToArchive.ItemID,
+                        FundID = itemToArchive.FundID,
+                        LiteratureTypeID = itemToArchive.LiteratureTypeID,
+                        ReplenishmentID = itemToArchive.ReplenishmentID,
+                        Title = itemToArchive.Title,
+                        Author = itemToArchive.Author,
+                        InventoryNumber = itemToArchive.InventoryNumber,
+                        AddedDate = itemToArchive.AddedDate,
+                        ArchivedDate = DateTime.Now,
+                        Reason = reason,
+                        ArchivedBy = currentEmployeeId
+                    };
+                    context.ArchiveLibraryItem.Add(archiveItem);
 
-                        var archiveItem = new ArchiveLibraryItem
+                    // Уменьшаем счётчик фонда
+                    var fund = context.LibraryFund.FirstOrDefault(f => f.FundID == itemToArchive.FundID);
+                    if (fund != null)
+                    {
+                        switch (itemToArchive.LiteratureTypeID)
                         {
-                            ItemID = itemToArchive.ItemID,
-                            FundID = itemToArchive.FundID,
-                            LiteratureTypeID = itemToArchive.LiteratureTypeID,
-                            ReplenishmentID = itemToArchive.ReplenishmentID,
-                            Title = itemToArchive.Title,
-                            Author = itemToArchive.Author,
-                            InventoryNumber = itemToArchive.InventoryNumber,
-                            AddedDate = itemToArchive.AddedDate,
-                            ArchivedDate = DateTime.Now,
-                            Reason = reason,
-                            ArchivedBy = Manager.CurrentEmployee?.EmployeeID
-                        };
-                        context.ArchiveLibraryItem.Add(archiveItem);
-
-                        var fund = context.LibraryFund.FirstOrDefault(f => f.FundID == itemToArchive.FundID);
-                        if (fund != null)
-                        {
-                            switch (itemToArchive.LiteratureTypeID)
-                            {
-                                case 1: if (fund.BookCount > 0) fund.BookCount--; break;
-                                case 2: if (fund.JournalCount > 0) fund.JournalCount--; break;
-                                case 3: if (fund.NewspaperCount > 0) fund.NewspaperCount--; break;
-                                case 4: if (fund.CollectionCount > 0) fund.CollectionCount--; break;
-                                case 5: if (fund.DissertationCount > 0) fund.DissertationCount--; break;
-                                case 6: if (fund.AbstractCount > 0) fund.AbstractCount--; break;
-                            }
+                            case 1: if (fund.BookCount > 0) fund.BookCount--; break;
+                            case 2: if (fund.JournalCount > 0) fund.JournalCount--; break;
+                            case 3: if (fund.NewspaperCount > 0) fund.NewspaperCount--; break;
+                            case 4: if (fund.CollectionCount > 0) fund.CollectionCount--; break;
+                            case 5: if (fund.DissertationCount > 0) fund.DissertationCount--; break;
+                            case 6: if (fund.AbstractCount > 0) fund.AbstractCount--; break;
                         }
-
-                        context.SaveChanges();
-                        LibraryUpdate();
-                        MessageBox.Show($"Экземпляр списан в архив.\nПричина: {reason}");
                     }
                 }
-                catch (Exception ex)
-                {
-                    MessageBox.Show("Ошибка при списании: " + ex.Message);
-                }
+
+                context.SaveChanges();
+                LibraryUpdate();
+                MessageBox.Show($"Списано в архив: {toArchive.Count}.");
             }
-            else
+            catch (Exception ex)
             {
-                MessageBox.Show("Сначала выберите книгу в списке, которую хотите списать.", "Внимание");
+                MessageBox.Show("Ошибка при списании: " + ex.Message);
             }
+        }
+
+        private void TypeBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            LibraryUpdate();   // И сразу фильтруем книги
+        }
+
+        private void SelectAll_Click(object sender, RoutedEventArgs e)
+        {
+            ListViewLibrary.SelectAll();
+        }
+
+        private void DeselectAll_Click(object sender, RoutedEventArgs e)
+        {
+            ListViewLibrary.SelectedItems.Clear();
         }
     }
 }

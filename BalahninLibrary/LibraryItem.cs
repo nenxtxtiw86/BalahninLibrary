@@ -20,10 +20,10 @@ namespace BalahninLibrary
         public Nullable<int> ReplenishmentID { get; set; }
         public string Title { get; set; }
         public string Author { get; set; }
-        public string InventoryNumber { get; set; }
         public System.DateTime AddedDate { get; set; }
         public string Status { get; set; }
         public Nullable<int> AddedBy { get; set; }
+        public string InventoryNumber { get; set; }
     
         public virtual Employees Employees { get; set; }
         public virtual LibraryFund LibraryFund { get; set; }

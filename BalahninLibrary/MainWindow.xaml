@@ -21,21 +21,29 @@
                            FontWeight="SemiBold"
                            FontSize="16"/>
 
-                <StackPanel Orientation="Horizontal"
-                            HorizontalAlignment="Right"
-                            VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Center">
 
-                    <Button x:Name="BtnArchive"
-                            Content="Архив"
-                            Width="130"
-                            Height="40"
-                            Style="{StaticResource AccentButton}"
-                            Margin="0,0,15,0"
-                            Click="OpenArchive_Click"/>
-                    <Button x:Name="BtnFunds" Content="Фонды" Width="140" Height="40"
-        Style="{StaticResource AccentButton}" Click="OpenFunds_Click"/>
-                </StackPanel>
-            </Grid>
+                <Button x:Name="BtnArchive"
+            Content="Архив"
+            Width="130"
+            Height="40"
+            Style="{StaticResource AccentButton}"
+            Margin="0,0,15,0"
+            Click="OpenArchive_Click"/>
+                <Button x:Name="BtnFunds" Content="Фонды" Width="140" Height="40"
+            Style="{StaticResource AccentButton}" Click="OpenFunds_Click"/>
+                <!-- НОВАЯ КНОПКА -->
+                <Button x:Name="BtnLogout"
+            Content="Выход"
+            Width="130"
+            Height="40"
+            Style="{StaticResource AccentButton}"
+            Margin="15,0,0,0"
+            Click="Logout_Click"/>
+            </StackPanel>
+        </Grid>
 
         <!-- Основная область -->
         <Frame Name="MainFrame"
